@@ -1,9 +1,9 @@
 {
   "id": "will-it-hit",
   "name": "Will It Hit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.8.0",
-  "description": "Estimates the chance your draft passes 10K views on X while you type.",
+  "description": "Estimate the chance that your draft passes 10K views on X while you write it.",
   "author": "fluixoo",
   "authorUrl": "https://x.com/fluixoo",
   "isDesktopOnly": true

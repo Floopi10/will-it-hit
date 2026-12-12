@@ -1,7 +1,7 @@
-import { ItemView, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
-import { fetchPost } from "./shared/base";
-import { compact, opening } from "./shared/core";
+import { ItemView, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf, normalizePath, type App } from "obsidian";
 import { Examples, checks, forecast, type Post } from "./model";
+import { compact, opening } from "./text";
+import { fetchPost } from "./views";
 
 const VIEW = "will-it-hit-view";
 interface Settings { followers: number; handle: string; bookmarks: string }
@@ -11,7 +11,7 @@ export default class WillItHit extends Plugin {
   settings = { ...DEF };
   private loaded: Examples | null = null;
   async onload() {
-    this.settings = { ...DEF, ...(await this.loadData()) };
+    this.settings = { ...DEF, ...((await this.loadData()) as Partial<Settings> | null) };
     this.registerView(VIEW, (l) => new HitView(l, this));
     this.addRibbonIcon("flame", "Will It Hit", () => void this.open());
     this.addCommand({ id: "check", name: "Check this draft", callback: () => void this.open() });
@@ -19,17 +19,19 @@ export default class WillItHit extends Plugin {
     this.addSettingTab(new Tab(this.app, this));
   }
   async open() {
-    const ws = this.app.workspace; let l = ws.getLeavesOfType(VIEW)[0];
-    if (!l) { l = ws.getRightLeaf(false)!; await l.setViewState({ type: VIEW, active: true }); }
+    const ws = this.app.workspace;
+    let l: WorkspaceLeaf | null = ws.getLeavesOfType(VIEW)[0] ?? null;
+    if (!l) { l = ws.getRightLeaf(false); await l?.setViewState({ type: VIEW, active: true }); }
+    if (!l) return;
     await l.loadIfDeferred();
     await ws.revealLeaf(l);
-    await (l.view as HitView).refresh(true);
+    if (l.view instanceof HitView) await l.view.refresh(true);
   }
   private get examplesPath() { return normalizePath(`${this.manifest.dir}/examples.json`); }
   async examples(): Promise<Examples> {
     if (this.loaded) return this.loaded;
     let posts: Post[] = [];
-    try { posts = JSON.parse(await this.app.vault.adapter.read(this.examplesPath)).posts; } catch { /* nothing saved yet */ }
+    try { posts = (JSON.parse(await this.app.vault.adapter.read(this.examplesPath)) as { posts: Post[] }).posts; } catch { /* nothing saved yet */ }
     return (this.loaded = new Examples(posts));
   }
   // Takes bookmark notes it hasn't seen and looks up how many views each one got.
@@ -40,11 +42,11 @@ export default class WillItHit extends Plugin {
     try {
       for (const f of this.app.vault.getMarkdownFiles()) {
         if (!f.path.startsWith(root) || seen >= limit) continue;
-        const fm = this.app.metadataCache.getFileCache(f)?.frontmatter, id = String(fm?.id ?? "");
+        const fm = this.app.metadataCache.getFileCache(f)?.frontmatter as { id?: string | number; username?: string } | undefined, id = String(fm?.id ?? "");
         if (!/^\d+$/.test(id) || known.has(id)) continue;
         seen++;
         const p = await fetchPost(id);
-        if (p?.views && (p.text ?? "").length > 40) add.push([id, String(fm?.username ?? "").replace("@", ""), p.text!.slice(0, 1500), p.views, p.followers ?? 0]);
+        if (p?.views && p.text.length > 40) add.push([id, (fm?.username ?? "").replace("@", ""), p.text.slice(0, 1500), p.views, p.followers]);
         n.setMessage(`Checking views: ${seen}`);
         await sleep(400);
       }
@@ -53,12 +55,14 @@ export default class WillItHit extends Plugin {
     new Notice(`Added ${add.length} posts.`);
   }
 }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 class HitView extends ItemView {
   private file: TFile | null = null; private text = ""; private timer = 0;
   constructor(l: WorkspaceLeaf, private p: WillItHit) { super(l); }
-  getViewType() { return VIEW; } getDisplayText() { return "Will It Hit"; } getIcon() { return "flame"; }
+  getViewType() { return VIEW; }
+  getDisplayText() { return "Will It Hit"; }
+  getIcon() { return "flame"; }
   async onOpen() {
     this.contentEl.addClass("wh-root");
     this.registerEvent(this.app.workspace.on("active-leaf-change", (l) => { if (l?.view instanceof MarkdownView) void this.refresh(); }));
@@ -104,7 +108,7 @@ class HitView extends ItemView {
   }
 }
 class Tab extends PluginSettingTab {
-  constructor(app: any, private p: WillItHit) { super(app, p); }
+  constructor(app: App, private p: WillItHit) { super(app, p); }
   display() {
     const s = this.p.settings, el = this.containerEl; el.empty();
     new Setting(el).setName("Your followers").setDesc("The forecast depends on it a lot.").addText((i) => i.setValue(String(s.followers)).onChange(async (v) => { s.followers = parseInt(v.replace(/\D/g, ""), 10) || DEF.followers; await this.p.saveData(s); }));

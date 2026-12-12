@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compact } from "../src/shared/core.ts";
+import { compact } from "../src/text.ts";
 import { Examples, checks, forecast } from "../src/model.ts";
 
 test("checks catch begging, links, dashes", () => {

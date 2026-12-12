@@ -29,7 +29,7 @@ Follower count does most of the work (AUC 0.67) and the wording adds a little on
 
 The plugin ships a table of word weights. No one's posts are inside.
 
-## Privacy
+## Network use
 
 The forecast runs on your computer and your draft goes nowhere.
 
