@@ -37,12 +37,7 @@ There is one optional button, **Use my saved posts as examples**. If you keep X 
 
 ## Install
 
-It is not in the community plugin list yet, so there are two ways:
-
-**With BRAT**
-
-1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Community plugins.
-2. Run "BRAT: Add a beta plugin" and paste `Floopi10/will-it-hit`.
+Open the [plugin page](https://community.obsidian.md/plugins/will-it-hit) and press **Add to Obsidian**.
 
 **By hand**
 
